@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🦁 Borsa Aslanlari</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="/socket.io/socket.io.js"></script>
+</head>
+
+<body>
+    <!-- Username Selection Screen -->
+    <div id="username-screen" class="screen active">
+        <div class="container">
+            <h1 class="game-title">🦁 BORSA ASLANLARI</h1>
+            <p class="subtitle">Piyasanın Kralı Olmaya Hazır Mısın?</p>
+            <div class="input-group">
+                <input type="text" id="username-input" placeholder="Kullanıcı Adını Gir" maxlength="20">
+                <button id="username-submit" class="btn-primary">DEVAM ET</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Room Selection Screen -->
+    <div id="room-screen" class="screen">
+        <div class="container">
+            <h2>Hoş Geldin, <span id="player-username"></span>!</h2>
+            <div class="room-actions">
+                <button id="create-room-btn" class="btn-primary">YENİ ODA OLUŞTUR</button>
+                <button id="refresh-rooms-btn" class="btn-secondary">🔄 Odaları Yenile</button>
+            </div>
+
+            <div id="room-list-container">
+                <h3>Aktif Odalar</h3>
+                <div id="room-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Room Modal -->
+    <div id="create-room-modal" class="modal">
+        <div class="modal-content">
+            <h3>Yeni Oda Oluştur</h3>
+            <input type="text" id="room-name-input" placeholder="Oda Adı" maxlength="30">
+            <div class="modal-actions">
+                <button id="confirm-create-room" class="btn-primary">OLUŞTUR</button>
+                <button id="cancel-create-room" class="btn-secondary">İPTAL</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Waiting Room Screen -->
+    <div id="waiting-screen" class="screen">
+        <div class="container">
+            <h2>Oda: <span id="room-name-display"></span></h2>
+            <div class="waiting-info">
+                <p>Oyuncular bekleniyor...</p>
+                <div id="player-list"></div>
+            </div>
+            <button id="start-game-btn" class="btn-primary" style="display: none;">OYUNU BAŞLAT</button>
+            <button id="leave-room-btn" class="btn-secondary">ODADAN AYRIL</button>
+        </div>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="game-screen" class="screen">
+        <!-- Insider Trading Ticker -->
+        <div id="insider-ticker" class="ticker-container">
+            <div class="ticker-content">
+                <span id="ticker-text">SİNYAL YOK</span>
+            </div>
+        </div>
+
+        <!-- Turn Info -->
+        <div class="turn-info">
+            <h2>TUR <span id="current-turn">1</span>/15</h2>
+            <div class="turn-actions">
+                <span id="waiting-message" style="display: none;">Diğer oyuncular bekleniyor...</span>
+                <button id="next-turn-btn" class="btn-primary">TURU BİTİR</button>
+            </div>
+        </div>
+
+        <!-- News Section -->
+        <div id="news-section" class="news-container">
+            <h3>📰 GÜNCEL HABERLER</h3>
+            <div id="news-cards"></div>
+        </div>
+
+        <!-- Product Cards -->
+        <div id="products-section" class="products-grid">
+            <!-- Product cards will be dynamically generated -->
+        </div>
+
+        <!-- Leaderboard -->
+        <div id="leaderboard-section" class="leaderboard">
+            <h3>🏆 CANLI SKOR TABLOSU</h3>
+            <div id="leaderboard-list"></div>
+        </div>
+
+        <!-- Player Stats -->
+        <div class="player-stats">
+            <div class="stat-item">
+                <span class="stat-label">💰 Nakit:</span>
+                <span id="player-cash" class="stat-value">15,000$</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">📊 Portföy Değeri:</span>
+                <span id="portfolio-value" class="stat-value">0$</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">💎 Toplam Varlık:</span>
+                <span id="total-wealth" class="stat-value">15,000$</span>
+            </div>
+        </div>
+
+        <!-- Fake News Purchase -->
+        <div class="special-actions">
+            <button id="buy-fake-news-btn" class="btn-special">
+                🎭 SPEKÜLASYON YAYGINLAŞTIR (50,000$)
+            </button>
+        </div>
+    </div>
+
+    <!-- Trade Modal -->
+    <div id="trade-modal" class="modal">
+        <div class="modal-content trade-modal-content">
+            <button class="modal-close">&times;</button>
+            <h3 id="trade-modal-title">Ticaret</h3>
+
+            <div class="trade-tabs">
+                <button class="trade-tab active" data-tab="buy">AL</button>
+                <button class="trade-tab" data-tab="sell">SAT</button>
+                <button class="trade-tab" data-tab="transfer">TRANSFER</button>
+            </div>
+
+            <div class="trade-content">
+                <!-- Buy Tab -->
+                <div id="buy-tab" class="tab-content active">
+                    <div class="trade-info">
+                        <p>Fiyat: <span id="buy-price">0</span>$</p>
+                        <p>Bakiye: <span id="buy-balance">0</span>$</p>
+                    </div>
+                    <div class="quantity-input">
+                        <label>Miktar:</label>
+                        <input type="number" id="buy-quantity" min="0" value="0">
+                        <button id="buy-max-btn" class="btn-max">MAX</button>
+                    </div>
+                    <div class="total-cost">
+                        Toplam: <span id="buy-total">0</span>$
+                    </div>
+                    <button id="confirm-buy" class="btn-confirm">ONAYLA</button>
+                </div>
+
+                <!-- Sell Tab -->
+                <div id="sell-tab" class="tab-content">
+                    <div class="tax-warning">
+                        ⚠️ %20 Piyasa Kesintisi Uygulanacak
+                    </div>
+                    <div class="trade-info">
+                        <p>Fiyat: <span id="sell-price">0</span>$</p>
+                        <p>Stoğunuz: <span id="sell-stock">0</span> adet</p>
+                    </div>
+                    <div class="quantity-input">
+                        <label>Miktar:</label>
+                        <input type="number" id="sell-quantity" min="0" value="0">
+                        <button id="sell-max-btn" class="btn-max">MAX</button>
+                    </div>
+                    <div class="total-cost">
+                        Brüt: <span id="sell-gross">0</span>$ | Vergi: <span id="sell-tax">0</span>$ | Net: <span
+                            id="sell-net">0</span>$
+                    </div>
+                    <button id="confirm-sell" class="btn-confirm">ONAYLA</button>
+                </div>
+
+                <!-- Transfer Tab -->
+                <div id="transfer-tab" class="tab-content">
+                    <div class="trade-info">
+                        <p>Stoğunuz: <span id="transfer-stock">0</span> adet</p>
+                        <p class="tax-free">✅ Vergisiz İşlem</p>
+                    </div>
+                    <div class="quantity-input">
+                        <label>Miktar:</label>
+                        <input type="number" id="transfer-quantity" min="0" value="0">
+                        <button id="transfer-max-btn" class="btn-max">MAX</button>
+                    </div>
+                    <div class="quantity-input">
+                        <label>Fiyat (Birim):</label>
+                        <input type="number" id="transfer-price" min="0" value="0">
+                    </div>
+                    <div class="player-select">
+                        <label>Alıcı Oyuncu:</label>
+                        <select id="transfer-player"></select>
+                    </div>
+                    <div class="total-cost">
+                        Toplam Değer: <span id="transfer-total">0</span>$
+                    </div>
+                    <button id="confirm-transfer" class="btn-confirm">TEKLİF GÖNDER</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- P2P Offer Modal -->
+    <div id="p2p-offer-modal" class="modal">
+        <div class="modal-content">
+            <h3>📨 Ticaret Teklifi Aldınız!</h3>
+            <div id="offer-details"></div>
+            <div class="modal-actions">
+                <button id="accept-offer" class="btn-primary">KABUL ET</button>
+                <button id="reject-offer" class="btn-secondary">REDDET</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Speculation Modal -->
+    <div id="speculation-modal" class="modal">
+        <div class="modal-content">
+            <button class="modal-close">&times;</button>
+            <h3>🎭 SPEKÜLASYON YAYGINLAŞTIR</h3>
+            <p class="speculation-info">50,000$ ödeyerek bir haberi yalan olarak işaretleyebilirsiniz. Seçtiğiniz haber
+                sonraki turda fiyatlara etki etmeyecektir.</p>
+            <div class="speculation-news-list" id="speculation-news-list">
+                <!-- News items will be dynamically generated -->
+            </div>
+            <div class="modal-actions">
+                <button id="cancel-speculation" class="btn-secondary">İPTAL</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Auction Modal -->
+    <div id="auction-modal" class="modal">
+        <div class="modal-content auction-content">
+            <h2 class="auction-title">🏛️ MÜZAYEDE BAŞLIYOR!</h2>
+            <div id="auction-card-display">
+                <div class="auction-card-icon">👑</div>
+                <h3 class="auction-card-name">Kart Adı</h3>
+                <p class="auction-card-desc">Kart Açıklaması</p>
+            </div>
+
+            <div class="auction-timer" id="auction-timer">Kalan Süre: 20s</div>
+            <div class="auction-bidding-area">
+                <div class="current-bid-info">
+                    <p>Bakiyeniz: <span id="auction-player-cash" class="stat-value">0$</span></p>
+                </div>
+                <div class="input-group">
+                    <input type="number" id="bid-input" placeholder="Teklifiniz" min="0">
+                    <button id="place-bid-btn" class="btn-primary">TEKLİF VER</button>
+                </div>
+                <div id="bid-status">Teklif bekleniyor...</div>
+            </div>
+
+            <div class="bids-list-container">
+                <h4>Teklifler:</h4>
+                <div id="bids-list"></div>
+            </div>
+
+
+        </div>
+    </div>
+
+
+
+    <!-- Game Over Modal -->
+    <div id="game-over-modal" class="modal">
+        <div class="modal-content">
+            <h2>🎮 OYUN BİTTİ!</h2>
+            <h3>🏆 Final Sıralaması</h3>
+            <div id="final-rankings"></div>
+            <button id="return-lobby" class="btn-primary">LOBIYE DÖN</button>
+        </div>
+    </div>
+
+    <script src="client.js"></script>
+</body>
+
+</html>
